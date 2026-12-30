@@ -13,10 +13,12 @@ struct Home: View {
         HStack {
           Text("Træning").font(.largeTitle.bold())
           Spacer()
-          Button { duo.show() } label: {
-            Label(duo.badge == 0 ? "Duo" : "Duo · \(duo.badge)",systemImage:"person.2.fill")
-              .font(.subheadline.bold()).foregroundStyle(purple).padding(.horizontal,12)
-              .frame(height:44).background(.white,in:Capsule())
+          Button {
+            duo.show()
+          } label: {
+            Label(duo.badge == 0 ? "Duo" : "Duo · \(duo.badge)", systemImage: "person.2.fill")
+              .font(.subheadline.bold()).foregroundStyle(purple).padding(.horizontal, 12)
+              .frame(height: 44).background(.white, in: Capsule())
           }
           Button {
             newName = ""
@@ -162,14 +164,17 @@ struct ProgramView: View {
       .sheet(isPresented: $editing) { ProgramEditor(plan: plan) }
       .safeAreaInset(edge: .bottom) {
         if store.active != nil || !plan.rows.isEmpty {
-          VStack(spacing:8) {
-          if store.active == nil {
-            Button("Træn sammen") { duo.show(plan) }.action()
-          }
-          Button(store.active.map { "Genoptag \($0.program)" } ?? "Træn alene") {
-            store.begin(plan)
-            training = store.active != nil
-          }.action(true).accessibilityIdentifier(store.active == nil ? "Start træning" : "Genoptag")
+          VStack(spacing: 8) {
+            if store.active == nil {
+              Button(duo.state?.room == nil ? "Træn sammen" : "Åbn Duo-træning") { duo.show(plan) }
+                .action()
+            }
+            Button(store.active.map { "Genoptag \($0.program)" } ?? "Træn alene") {
+              store.begin(plan)
+              training = store.active != nil
+            }.action(true)
+              .disabled(store.active == nil && duo.state?.room?.phase == "waiting" && duo.online)
+              .accessibilityIdentifier(store.active == nil ? "Start træning" : "Genoptag")
           }.padding(.horizontal, 18).padding(.vertical, 8).background(canvas)
         }
       }

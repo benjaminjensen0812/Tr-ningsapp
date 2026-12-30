@@ -32,7 +32,7 @@ struct SessionView: View {
         }
         .font(.headline).buttonStyle(SmallAction())
       }
-      if w.isShared { DuoHeader(w:w) }
+      if w.isShared { DuoHeader(w: w) }
       ScrollViewReader { proxy in
         ScrollView {
           VStack(alignment: .leading, spacing: 10) {
@@ -47,39 +47,51 @@ struct SessionView: View {
               Button("Historik") { history = true }.font(.headline)
                 .buttonStyle(SmallAction())
             }.id("top")
-            if item.movie != nil || !item.link.isEmpty || item.photo != nil {
-              Instruction(item: item, height: 124)
+            if item.movie != nil || !item.link.isEmpty || (!w.isShared && item.photo != nil) {
+              Instruction(item: item, height: w.isShared ? 90 : 124)
             }
             if w.isShared {
-              TextField("Min private note",text:Binding(get:{ w.duo?.notes[item.id] ?? "" },set:{ text in
-                let id = item.id
-                store.update { $0.duo?.notes[id] = text }
-              }),axis:.vertical).textFieldStyle(.roundedBorder)
-            } else if !item.note.isEmpty { Text(item.note).font(.subheadline).foregroundStyle(muted) }
+              TextField(
+                "Min private note",
+                text: Binding(
+                  get: { w.duo?.notes[item.id] ?? "" },
+                  set: { text in
+                    let id = item.id
+                    store.update { $0.duo?.notes[id] = text }
+                  }), axis: .vertical
+              ).lineLimit(1...3).textFieldStyle(.roundedBorder).id(item.id)
+            } else if !item.note.isEmpty {
+              Text(item.note).font(.subheadline).foregroundStyle(muted)
+            }
             table
             VStack(spacing: 4) {
               HStack {
                 Text("Sæt \(w.slot + 1) af \(w.current.sets.count) · \(w.current.range) reps").font(
                   .subheadline.bold())
                 Spacer()
-                if !w.isShared { Button {
-                  focused = false
-                  store.update { $0.extra() }
-                } label: {
-                  Label("Sæt", systemImage: "plus").font(.subheadline.bold()).foregroundStyle(
-                    purple
-                  ).frame(minWidth: 62, minHeight: 40)
+                if !w.isShared {
+                  Button {
+                    focused = false
+                    store.update { $0.extra() }
+                  } label: {
+                    Label("Sæt", systemImage: "plus").font(.subheadline.bold()).foregroundStyle(
+                      purple
+                    ).frame(minWidth: 62, minHeight: 40)
+                  }
                 }
-              }}.padding(.horizontal, 10)
+              }.padding(.horizontal, 10)
               HStack {
                 adjustment(true)
                 adjustment(false)
               }
-            }.card(5).id("controls").disabled(w.isShared && (w.attempt.status != .pending || w.duo?.pending != nil))
-            if !w.isShared { Button("Spring resten af øvelsen over") {
-              store.update { $0.skipExercise() }
-            }.frame(maxWidth: .infinity, minHeight: 44).foregroundStyle(muted)
-              .disabled(!w.current.sets.contains { $0.status == .pending }) }
+            }.card(5).id("controls").disabled(
+              w.isShared && (w.attempt.status != .pending || w.duo?.pending != nil))
+            if !w.isShared {
+              Button("Spring resten af øvelsen over") {
+                store.update { $0.skipExercise() }
+              }.frame(maxWidth: .infinity, minHeight: 44).foregroundStyle(muted)
+                .disabled(!w.current.sets.contains { $0.status == .pending })
+            }
           }
         }.scrollIndicators(.hidden).scrollDismissesKeyboard(.immediately)
           .onChange(of: w.index) { proxy.scrollTo("top", anchor: .top) }
@@ -91,14 +103,14 @@ struct SessionView: View {
         Button("Færdig") { focused = false }.action()
       } else {
         if let deadline = w.deadline { RestBar(deadline: deadline) }
-        if w.isShared { DuoControls(w:w,finish:finish) } else { controls }
+        if w.isShared { DuoControls(w: w, finish: finish) } else { controls }
       }
     }
     .padding(.horizontal, 18).padding(.vertical, 6).page()
     .sensoryFeedback(.success, trigger: w.completed) { old, new in new > old }
-    .sheet(item:$correction) { set in
-      if let index = w.all.firstIndex(where:{ $0.id == set.id }) {
-        DuoCorrection(position:index,value:set.value)
+    .sheet(item: $correction) { set in
+      if let index = w.all.firstIndex(where: { $0.id == set.id }) {
+        DuoCorrection(position: index, value: set.value)
       }
     }
     .sheet(isPresented: $overview) {
@@ -140,7 +152,9 @@ struct SessionView: View {
           focused = false
           if w.isShared {
             if s.status == .done { correction = s }
-          } else { store.update { $0.select(w.index, i) } }
+          } else {
+            store.update { $0.select(w.index, i) }
+          }
         } label: {
           HStack(spacing: 0) {
             Text("\(i+1)").frame(width: 38)

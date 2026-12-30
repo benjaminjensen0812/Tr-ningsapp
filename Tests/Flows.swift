@@ -87,6 +87,37 @@ import SwiftData
     afterDeletion.deleteWorkout(accidental.id)
     let final = try reopen()
     assert(final.history.count == 2 && final.active == nil)
+    let owner = UUID()
+    let second = UUID()
+    let room = UUID()
+    let historyCount = final.history.count
+    final.useAccount(owner)
+    var duo = Workout(plan, library: final.library, history: final.history)
+    duo.duo = DuoInfo(owner: owner, room: room, partner: "Makker")
+    duo.duo?.notes[plan.rows[0].exercise] = "Egen note"
+    duo.duo?.pending = "pending"
+    duo.deadline = Date.now + 180
+    assert(final.saveActive(duo))
+    let fresh = try reopen()
+    fresh.useAccount(second)
+    assert(fresh.active == nil && !fresh.saveActive(duo))
+    fresh.useAccount(owner)
+    assert(fresh.active?.duo?.pending == "pending")
+    assert(fresh.active?.duo?.notes[plan.rows[0].exercise] == "Egen note")
+    assert(fresh.active!.rest(.now) > 160)
+    fresh.update {
+      $0.duo?.pending = nil
+      $0.mark(.done, pause: 180)
+    }
+    assert(fresh.finish()?.completed == 1)
+    fresh.useAccount(second)
+    assert(fresh.history.count == historyCount)
+    fresh.useAccount(owner)
+    assert(fresh.history.count == historyCount + 1)
+    fresh.deleteWorkout(duo.id)
+    fresh.useAccount(second)
+    fresh.useAccount(owner)
+    assert(fresh.history.count == historyCount)
     print("OK – komplet pas, afbrudt pas, pause, navigation, historik og genåbning")
   }
 }

@@ -1,6 +1,6 @@
 # Træningsapp
 
-Åbn `Traeningsapp.xcodeproj` i Xcode og samme projektmappe i PhpStorm. Vælg scheme **Traeningsapp**, en iPhone med iOS 17 eller nyere og dit Apple Team under Signing & Capabilities. Kør med ⌘R. Projektet bruger ingen eksterne pakker.
+Åbn `Traeningsapp.xcodeproj` i Xcode og samme projektmappe i PhpStorm. Vælg scheme **Traeningsapp**, en iPhone med iOS 17 eller nyere og dit Apple Team under Signing & Capabilities. Kør med ⌘R. Xcode henter den fastlåste Supabase Swift-pakke ved første build.
 
 ## Første træning
 
@@ -10,7 +10,7 @@
 - Tillad notifikationer ved første registrering for at få besked ved pauseslut. En gemt slutdato styrer nedtællingen. Varigheden inkluderer tiden i baggrunden.
 - Import fra Filer og Fotos kopierer videoen til appens lokale lager. Links kræver netværk. Billederne fra Figma er illustrationer. Tilføj egne videoer under Øvelser → blyant.
 - SwiftData gemmer biblioteket og hvert pas i separate poster. Øvelses-id forbinder historik, noter og aktuelle programmer. Fjernelse fra et program berører kun programmets plan. Historikken bruger navn, sæt og resultater fra træningsdagen.
-- Alle data er lokale. Sletning af appen fjerner også dens lokale data.
+- Solohistorik, personlige noter og videofiler ligger lokalt. Sletning af appen fjerner dens lokale data. Se nedenfor, hvilke Duo-data der gemmes på serveren.
 
 ## Test
 
@@ -41,4 +41,33 @@ build/statistics
 ```
 
 ## Supabase-konto
-Appen er forbundet til samme Supabase-projekt som Spor via Supabase Swift 2.56.0 (fastlåst version). Under Indstillinger → Konto kan man logge ind med sin eksisterende Spor-konto. Sessionen gemmes i appens egen Keychain-service; logout gælder kun træningsappen. Den separate tabel `public.training_profiles` bruger RLS og tillader kun læsning og oprettelse af egen profil. Lokal solo-træning fungerer uden login, og eksisterende træningsdata uploades ikke automatisk. Duo-træning og synkronisering af selve træningsdata er endnu ikke implementeret.
+Appen er forbundet til samme Supabase-projekt som Spor via Supabase Swift 2.56.0 (fastlåst version). Under Indstillinger → Konto kan man logge ind med sin eksisterende Spor-konto. Sessionen gemmes i appens egen Keychain-service; logout gælder kun træningsappen. Den separate tabel `public.training_profiles` bruger RLS og tillader kun læsning og oprettelse af egen profil. Lokal solo-træning fungerer uden login, og eksisterende træningsdata uploades ikke automatisk. Duo bruger samme login og har egne tabeller.
+
+## Duo på to iPhones
+
+1. Installér samme version på begge iPhones. Åbn **Duo** på forsiden, log ind med hver jeres Spor-konto og vælg hvert jeres visningsnavn.
+2. Kopiér den ene vennekode til den anden telefon. Vælg **Send anmodning** og derefter **Acceptér** på den første telefon.
+3. Åbn et program på værtens telefon. Vælg **Træn sammen** og invitér makkeren. Makkeren åbner **Duo** og vælger **Acceptér invitation**. Alternativt kan værten oprette en sessionskode, som den anden indtaster under **Brug kode**. En åben kode gælder i 24 timer og kan bruges af den første anden bruger med koden.
+4. Værten starter. Registrér eksempelvis 60 kg × 8 og 60,5 kg × 8 på hver sin telefon. Kontrollér turskifte og individuel pause. Tryk på et eget grønt sæt for at rette det. En privat note følger øvelsen på den pågældende telefon.
+5. Slå kortvarigt flytilstand til under et sæt. Genåbn appen og brug **Genoptag**. Kontrollér, at den registrerede række kun optræder én gang efter synkronisering. Spring resten af øvelsen over på begge telefoner og kontrollér skiftet.
+6. Vælg **Duo → Afslut for begge** og bekræft. De to eksempelsæt alene giver tilsammen 964 kg, cirka 19 capybaraer. Kontrollér egne sæt under **Historik**. Prøv i et nyt pas **Duo → Fortsæt alene** og kontrollér, at begge kan afslutte individuelt.
+
+Når begge har registreret eller sprunget alle sæt over, afsluttes passet automatisk. Ved afbrudt forbindelse gemmes en afventende registrering, mens serveren afgør næste tur. Fortsætter man alene, beholdes de bekræftede sæt. Ved genforbindelse får den anden deltager besked om, at sessionen er forladt. iOS kan suspendere appen i baggrunden. Turskifte giver haptik og en lokal besked, når appen modtager opdateringen. Der er ingen ekstern push-tjeneste til en lukket app. Alarmen ved pauseslut planlægges separat.
+
+### Data og adgang
+
+Duo gemmer visningsnavn, koder, relationer, session, øvelsesnavne, muskelgrupper, sætplan og individuelle registreringer på Supabase. Egen vægt, historik, noter og videoer sendes ikke som del af programmet. Øvelser matches lokalt efter navn. Mangler en øvelse, oprettes den i banken. Tidligere egne sæt bruges til forudfyldning. Makkeren får status og samlede tal. Lokal sletning fra Historik sletter ikke serverens Duo-session.
+
+Migrationen ligger i `supabase/migrations/20261229213413_training_duo.sql` og er installeret i det tilsluttede projekt. Serveren kontrollerer Auth-id, deltagelse, tur og versionsnummer under rækkelås. Det private skema har RLS og ingen direkte klientadgang til tabeller. Den offentlige Realtime-tabel indeholder kun en ændringstæller pr. bruger. Appen henter en autoriseret status efter hvert signal og med jævne mellemrum ved afbrydelser.
+
+### Parret simulatorprøve
+
+Kør fra projektmappen. Testmotoren bruger lokal PostgreSQL med syntetiske identiteter og den samme SQL-migration. Den afbryder det første svar efter lagring. Prøven tester HTTP-genoprettelse og erstatter ikke en afprøvning af Supabase Auth og Realtime med to rigtige konti.
+
+```sh
+npm install --prefix build/duo-test --ignore-scripts --no-audit --no-fund @electric-sql/pglite@0.3.14
+xcodebuild -project Traeningsapp.xcodeproj -scheme Traeningsapp -destination 'platform=iOS Simulator,name=iPhone 17e' -derivedDataPath build/Duo build-for-testing
+node Tests/DuoServer.mjs
+```
+
+Kør `bash Tests/run-pair.sh` i en anden terminal. Standarderne er iPhone 17e og iPhone 18 Pro. Angiv eventuelt HOST_PHONE og GUEST_PHONE. Stop den lokale testserver med Ctrl+C efter prøven, og start den på ny før næste kørsel. Almindelig ⌘U springer parprøverne over.

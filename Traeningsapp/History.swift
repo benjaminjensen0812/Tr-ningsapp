@@ -84,6 +84,9 @@ struct ResultView: View {
         ForEach(workout.movements) { m in
           VStack(alignment: .leading, spacing: 10) {
             Text(m.name).font(.headline)
+            if let note = workout.duo?.notes[m.id], !note.isEmpty {
+              Text(note).font(.subheadline).foregroundStyle(muted)
+            }
             ForEach(m.sets.indices, id: \.self) { i in
               let s = m.sets[i]
               HStack {

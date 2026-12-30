@@ -13,16 +13,27 @@ struct WorkoutSummary: View {
     VStack(alignment: .leading, spacing: 16) {
       let combined = workout.volume + (workout.isShared ? workout.duo?.partnerVolume ?? 0 : 0)
       if let duo = workout.duo, workout.isShared {
-        VStack(alignment:.leading,spacing:10) {
-          Label("Duo · " + workout.program,systemImage:"person.2.fill").font(.headline).foregroundStyle(purple)
-          HStack { Text("Dig"); Spacer(); Text("\(workout.completed) sæt · \(workout.volume.figure) kg").bold() }
-          HStack { Text(duo.partner); Spacer(); Text("\(duo.partnerCount) sæt · \(duo.partnerVolume.figure) kg").bold() }
+        VStack(alignment: .leading, spacing: 10) {
+          Label("Duo · " + workout.program, systemImage: "person.2.fill").font(.headline)
+            .foregroundStyle(purple)
+          HStack {
+            Text("Dig")
+            Spacer()
+            Text("\(workout.completed) sæt · \(workout.volume.figure) kg").bold()
+          }
+          HStack {
+            Text(duo.partner)
+            Spacer()
+            Text("\(duo.partnerCount) sæt · \(duo.partnerVolume.figure) kg").bold()
+          }
         }.card()
       }
       if combined > 0 {
         HStack(spacing: 8) {
           VStack(alignment: .leading, spacing: 4) {
-            Text(workout.isShared ? "I har løftet sammen" : "Du har løftet").font(.subheadline.weight(.medium)).foregroundStyle(muted)
+            Text(workout.isShared ? "I har løftet sammen" : "Du har løftet").font(
+              .subheadline.weight(.medium)
+            ).foregroundStyle(muted)
             LiftedNumber(value: appeared || reduceMotion || !animate ? combined : 0)
               .accessibilityLabel("\(combined.figure) kg")
             let count = combined / 50

@@ -27,15 +27,15 @@ import SwiftData
     if active?.duo != nil { active = nil }
     guard let id else { return }
     for w in privateWorkouts.values where w.duo?.owner == id {
-      if w.end != nil { history.append(w) }
-      else if active == nil { active = w }
+      if w.end != nil { history.append(w) } else if active == nil { active = w }
     }
     history.sort { $0.start > $1.start }
   }
 
   @discardableResult func saveActive(_ w: Workout) -> Bool {
     guard active == nil || active?.id == w.id, w.end == nil,
-      w.duo == nil || w.duo?.owner == owner, persist(w.id.uuidString,w) else { return false }
+      w.duo == nil || w.duo?.owner == owner, persist(w.id.uuidString, w)
+    else { return false }
     if w.duo != nil { privateWorkouts[w.id] = w }
     active = w
     return true
@@ -50,7 +50,13 @@ import SwiftData
         library = try decoder.decode(Library.self, from: row.payload)
       } else {
         let workout = try decoder.decode(Workout.self, from: row.payload)
-        if workout.duo != nil { privateWorkouts[workout.id] = workout } else if workout.end == nil { active = workout } else { history.append(workout) }
+        if workout.duo != nil {
+          privateWorkouts[workout.id] = workout
+        } else if workout.end == nil {
+          active = workout
+        } else {
+          history.append(workout)
+        }
       }
     }
     history.sort { $0.start > $1.start }

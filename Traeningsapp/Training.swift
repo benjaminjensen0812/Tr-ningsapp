@@ -96,7 +96,7 @@ struct DuoInfo: Codable {
   var solo = false
   var revision = -1
   var pending: String?
-  var notes: [UUID:String] = [:]
+  var notes: [UUID: String] = [:]
 }
 
 struct Workout: Codable, Identifiable {

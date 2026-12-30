@@ -67,27 +67,39 @@ struct DuoRoom: Decodable, Identifiable {
   let partnerVolume: Double
 
   // Only the program structure crosses devices. Prefer the participant's own prescriptions.
-  func makeWorkout(owner: UUID, library: inout Library, history: [Workout], preferred: UUID?) -> Workout {
+  func makeWorkout(owner: UUID, library: inout Library, history: [Workout], preferred: UUID?)
+    -> Workout
+  {
     let programs = library.programs.sorted { $0.id == preferred && $1.id != preferred }
     var rows: [Prescription] = []
     var used = Set<UUID>()
     for exercise in plan {
-      let local = library.exercises.first { !used.contains($0.id) && $0.name.localizedCaseInsensitiveCompare(exercise.name) == .orderedSame }
-      let item = local ?? Exercise(name:exercise.name,muscle:exercise.muscle)
+      let local = library.exercises.first {
+        !used.contains($0.id)
+          && $0.name.localizedCaseInsensitiveCompare(exercise.name) == .orderedSame
+      }
+      let item = local ?? Exercise(name: exercise.name, muscle: exercise.muscle)
       if local == nil { library.exercises.append(item) }
       used.insert(item.id)
       let prescription = programs.lazy.flatMap(\.rows).first { $0.exercise == item.id }
-      rows.append(Prescription(exercise:item.id,count:exercise.count,low:exercise.low,high:exercise.high,kg:prescription?.kg ?? 0))
+      rows.append(
+        Prescription(
+          exercise: item.id, count: exercise.count, low: exercise.low, high: exercise.high,
+          kg: prescription?.kg ?? 0))
     }
-    let shared = Program(letter:"Duo",name:program,rows:rows)
-    var w = Workout(shared,library:library,history:history,now:Date(timeIntervalSince1970:start ?? Date.now.timeIntervalSince1970))
-    w.duo = DuoInfo(owner:owner,room:id,partner:peer ?? "Makker")
+    let shared = Program(letter: "Duo", name: program, rows: rows)
+    var w = Workout(
+      shared, library: library, history: history,
+      now: Date(timeIntervalSince1970: start ?? Date.now.timeIntervalSince1970))
+    w.duo = DuoInfo(owner: owner, room: id, partner: peer ?? "Makker")
     for i in w.movements.indices {
       let movement = w.movements[i]
       for j in movement.sets.indices {
         if let prior = movement.sets[j].previous { w.movements[i].sets[j].value = prior }
       }
-      w.duo?.notes[movement.id] = history.lazy.compactMap { $0.duo?.notes[movement.id] }.first ?? library.exercise(movement.id).note
+      w.duo?.notes[movement.id] =
+        history.lazy.compactMap { $0.duo?.notes[movement.id] }.first
+        ?? library.exercise(movement.id).note
     }
     return w
   }
@@ -100,14 +112,14 @@ struct DuoRoom: Decodable, Identifiable {
     var linear = 0
     for i in w.movements.indices {
       for j in w.movements[i].sets.indices {
-        if linear == pos { w.select(i,j) }
+        if linear == pos { w.select(i, j) }
         if linear < own.count {
           let row = own[linear]
           if row.reps > 0 {
             if w.movements[i].sets[j].status != .done {
-              w.deadline = Date(timeIntervalSince1970:row.time + Double(pause))
+              w.deadline = Date(timeIntervalSince1970: row.time + Double(pause))
             }
-            w.movements[i].sets[j].value = Performance(kg:row.kg,reps:row.reps)
+            w.movements[i].sets[j].value = Performance(kg: row.kg, reps: row.reps)
             w.movements[i].sets[j].status = .done
           } else {
             w.movements[i].sets[j].status = .skipped

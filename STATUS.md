@@ -33,3 +33,11 @@ Sidste samlede Xcode-test bestået, tre UI-test med nul fejl. Skærmbilleder i b
 ## Duo fase 1
 Serverregler og tests i supabase/migrations og Tests/Duo.sql. Kontrolleret i en tilbagerullet transaktion med syntetiske identiteter uden Auth-fremmednøglen. Ingen ændring af Spor. Næste fase er Swift-klient og to simulatorer.
 Duo-migration installeret via Supabase. RPC og ændringstæller med RLS. Kun træningsappens egne tabeller er tilføjet. Klientens synkronisering, egne historikposter og lokal pause gemt. Brugerflade og tests undervejs.
+Duo fase 2. UI, genoptagelse, turskifte, pause, egne noter, rettelser og resultater er implementeret. Første tests i to simulatorer bekræftede invitation og genforbindelse gennem lokal PostgreSQL med tabt svar. Tests/Duo.sql dækker også afvisning af tredjepart, kodeadgang, ejerkontrol ved redigering og forladt session. Testtilpasning til den eksisterende Genoptag-knap er bygget. RLS og Realtime-publicering kontrolleret i det tilsluttede projekt.
+
+## 30. december – Duo
+- Migration anvendt. RLS kontrolleret på alle fem Duo-tabeller i Supabase. Kun egen ændringstæller publiceres via Realtime. Ingen ændringer i Spor-tabeller, eksisterende adgangspolitikker eller Auth-indstillinger.
+- Parprøve med iPhone 17e og iPhone 18 Pro på iOS 27.3 bestået mod lokal PostgreSQL med samme migration. Testen taber svaret efter første registrering, genstarter gæstens app, springer sæt over, skifter øvelse og sammenligner 480 kg og 484 kg med samlet 964 kg.
+- SwiftData-test af to konti og private noter, beregningstest, fem solo-UI-tests samt usigneret Release-build til iPhone bestået. Ingen ændring af Apple Team.
+- Næste eksterne kontrol er Supabase Auth og live Realtime på to iPhones med forskellige konti, haptik, netværksskift og låst skærm. Se README.md under Duo på to iPhones. Turskifte kræver at appen modtager opdateringen. Der er ikke konfigureret Apple Push Notification service.
+- Sidste parprøve gav to beståede forløb på begge simulatorer, også ved forladt træning og fortsættelse alene. Begge Xcode-resultater viste TEST EXECUTE SUCCEEDED. Den lokale PostgreSQL-testserver er stoppet. Skærmbilleder i build/Skærmbilleder og projektkopi i build/checkpoints/duo.tgz.

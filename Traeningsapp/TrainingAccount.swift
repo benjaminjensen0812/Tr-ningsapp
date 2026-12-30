@@ -50,6 +50,10 @@ final class TrainingAccount {
         }
         #endif
         guard !busy else { return }
+        if let cached = client.auth.currentSession {
+            userID = cached.user.id
+            email = cached.user.email
+        }
         busy = true
         defer { busy = false }
         do {

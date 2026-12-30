@@ -59,7 +59,7 @@ struct ContentView: View {
   @State private var training = false
   @State private var result: Workout?
   var body: some View {
-    Group {
+    ZStack {
       if let result {
         ResultView(workout: result, close: { self.result = nil })
       } else if training, let workout = store.active {
@@ -92,15 +92,22 @@ struct ContentView: View {
       DuoHub().environment(duo)
     }
     .task { await account.restore() }
-    .task(id: account.userID) { await duo.run(account:account,store:store) }
+    .task(id: account.userID) { await duo.run(account: account, store: store) }
     .onChange(of: phase) { if phase == .active { Task { await duo.refresh() } } }
     .onChange(of: duo.enter) {
-      if duo.enter { training = true; duo.enter = false }
+      if duo.enter {
+        training = true
+        duo.enter = false
+      }
     }
     .onChange(of: duo.result?.id) {
-      if let saved = duo.result { result = saved; training = false; duo.result = nil }
+      if let saved = duo.result {
+        result = saved
+        training = false
+        duo.result = nil
+      }
     }
-    .sensoryFeedback(.impact,trigger:duo.turnNotice)
+    .sensoryFeedback(.impact, trigger: duo.turnNotice)
     .alert(
       "Kunne ikke gemme",
       isPresented: Binding(get: { store.error != nil }, set: { _ in store.error = nil })
